@@ -48,10 +48,12 @@ Ref: https://keepachangelog.com/en/1.0.0/
 
 * (crypto) [#157](https://github.com/atomone-hub/atomone-sdk/pull/157) Replace the deprecated `golang.org/x/crypto/openpgp/armor` with an internal copy (GO-2026-5932)
 * (deps) [#158](https://github.com/atomone-hub/atomone-sdk/pull/158) Bump Go to 1.26.11 and the dependencies flagged by `govulncheck`, and migrate to golangci-lint v2
+* (deps) [#163](https://github.com/atomone-hub/atomone-sdk/pull/163) Bump CometBFT to v0.38.25
 * (server) [#145](https://github.com/atomone-hub/atomone-sdk/pull/145) Bound gRPC concurrent streams per connection and enable server keepalive
 
 ### Bug Fixes
 
+* (x/staking) [#165](https://github.com/atomone-hub/atomone-sdk/pull/165) Refund the fee and clear the rotation lock of a consensus key rotation that is skipped because the validator leaves the bonded set or is jailed in the same block, and reject the rotation of an already jailed validator. The `DistributionKeeper` expected interface gains `DistributeFromFeePool` (CONSENSUS BREAKING BUGFIX)
 * (x/gov) [#160](https://github.com/atomone-hub/atomone-sdk/pull/160) Export the min deposit throttler times as stored instead of the block time of the export context
 * (x/gov) [#144](https://github.com/atomone-hub/atomone-sdk/pull/144) Align the `MsgUpdateGovernorStatus`, `MsgProposeLaw` and `MsgProposeConstitutionAmendment` LegacyAmino registrations with the proto `amino.name`
 * (x/gov) [#130](https://github.com/atomone-hub/atomone-sdk/pull/130) Cap deposit throttler floors to prevent an EndBlocker Int overflow (halt via a passed params-update proposal)
@@ -68,6 +70,13 @@ Ref: https://keepachangelog.com/en/1.0.0/
 * (x/consensus) [#156](https://github.com/atomone-hub/atomone-sdk/pull/156) Reject `Block.MaxBytes` and `Block.MaxGas` below a floor in `UpdateParams` (halt and tx lockout via a passed proposal)
 * (x/gov) [#143](https://github.com/atomone-hub/atomone-sdk/pull/143) Do not deactivate a governor on redelegation (CONSENSUS BREAKING BUGFIX)
 * (x/gov) [#154](https://github.com/atomone-hub/atomone-sdk/pull/154) Do not make a governor deactivated by a validator event wait `GovernorStatusChangePeriod` to reactivate (CONSENSUS BREAKING BUGFIX)
+* (x/staking) [#161](https://github.com/atomone-hub/atomone-sdk/pull/161) Cap `MaxValidators` at 2000 and never size validator allocations from the param (fatal BeginBlock OOM via a passed params proposal)
+* (x/staking) [#161](https://github.com/atomone-hub/atomone-sdk/pull/161) Stop the bonded-validator power-index walks at the zero-power suffix (unmetered DoS via permissionlessly planted dust validators, reached from the gov tally and the epoch hook) (CONSENSUS BREAKING BUGFIX)
+* (x/staking) [#161](https://github.com/atomone-hub/atomone-sdk/pull/161) Compare `StakeAuthorization` allow/deny lists on decoded address bytes (all-uppercase bech32 deny-list bypass) (CONSENSUS BREAKING BUGFIX)
+* (x/staking) [#161](https://github.com/atomone-hub/atomone-sdk/pull/161) Reject `BondDenom` changes in `UpdateParams` (stranded pool balances halt the chain on the first slash or validator kick)
+* (x/gov) [#162](https://github.com/atomone-hub/atomone-sdk/pull/162) Bound `WeightedVoteOption.Weight` strings to 40 chars before the decimal parse (quadratic unmetered CPU DoS per vote and per tally; also removes a nil-dec panic in `Power`) (CONSENSUS BREAKING BUGFIX)
+* (x/authz) [#162](https://github.com/atomone-hub/atomone-sdk/pull/162) Skip genesis grants expiring exactly at the genesis block time (InitChain panic on every node at restart-from-export)
+* (x/gov) [#162](https://github.com/atomone-hub/atomone-sdk/pull/162) Deactivate active governors below `MinGovernorSelfDelegation` when `UpdateParams` raises it (exported genesis panicked `InitGenesis` on restart) (CONSENSUS BREAKING BUGFIX)
 
 ### State Machine Breaking
 
