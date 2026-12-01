@@ -652,6 +652,12 @@ func (k msgServer) RotateConsPubKey(ctx context.Context, msg *types.MsgRotateCon
 		return nil, errorsmod.Wrapf(sdkerrors.ErrInvalidType, "validator status is not bonded, got %x", status)
 	}
 
+	// A jailed validator leaves the bonded set at the end of the block, so
+	// its rotation would never be applied.
+	if validator.IsJailed() {
+		return nil, types.ErrValidatorJailed
+	}
+
 	if err := k.ExceedsMaxRotations(ctx, valAddr); err != nil {
 		return nil, err
 	}
@@ -743,6 +749,18 @@ func (k msgServer) UpdateParams(ctx context.Context, msg *types.MsgUpdateParams)
 
 	if err := msg.Params.Validate(); err != nil {
 		return nil, err
+	}
+
+	// BondDenom is immutable: pool movements build coins from the live param
+	// while the pool accounts keep their balances in the current denom, so a
+	// switch makes the next slash or validator kick fail inside Begin/EndBlock
+	// with ErrInsufficientFunds. Genesis and upgrade handlers use SetParams.
+	currParams, err := k.GetParams(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if currParams.BondDenom != "" && msg.Params.BondDenom != currParams.BondDenom {
+		return nil, errorsmod.Wrapf(types.ErrBondDenomImmutable, "cannot change bond denom from %s to %s", currParams.BondDenom, msg.Params.BondDenom)
 	}
 
 	// store params

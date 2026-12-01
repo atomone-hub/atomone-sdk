@@ -1223,6 +1223,42 @@ func (s *KeeperTestSuite) TestMsgUpdateParamsUpdatesExistingValidatorCommissions
 	require.Equal(updatedAt, inRangeValidator.Commission.UpdateTime)
 }
 
+// TestMsgUpdateParamsBondDenomImmutable checks that UpdateParams rejects a
+// BondDenom change: pool balances stay in the old denom, so a switch halts
+// the chain on the first autonomous slash or validator kick.
+func (s *KeeperTestSuite) TestMsgUpdateParamsBondDenomImmutable() {
+	ctx, keeper, msgServer := s.ctx, s.stakingKeeper, s.msgServer
+	require := s.Require()
+
+	currParams, err := keeper.GetParams(ctx)
+	require.NoError(err)
+	require.NotEmpty(currParams.BondDenom)
+
+	// valid params, identical to the stored ones but for the bond denom
+	newParams := currParams
+	newParams.BondDenom = "photon"
+	require.NoError(newParams.Validate())
+
+	_, err = msgServer.UpdateParams(ctx, &stakingtypes.MsgUpdateParams{
+		Authority: keeper.GetAuthority(),
+		Params:    newParams,
+	})
+	require.Error(err)
+	require.Contains(err.Error(), "bond denom cannot be changed")
+
+	// the stored bond denom must be untouched by the rejected update
+	storedParams, err := keeper.GetParams(ctx)
+	require.NoError(err)
+	require.Equal(currParams.BondDenom, storedParams.BondDenom)
+
+	// a params update that keeps the current bond denom must still succeed
+	_, err = msgServer.UpdateParams(ctx, &stakingtypes.MsgUpdateParams{
+		Authority: keeper.GetAuthority(),
+		Params:    currParams,
+	})
+	require.NoError(err)
+}
+
 // mockDistributionKeeper is a minimal DistributionKeeper implementation for tests
 // where the real distribution keeper is not wired up. FundCommunityPool is a no-op.
 type mockDistributionKeeper struct {
@@ -1232,6 +1268,10 @@ type mockDistributionKeeper struct {
 
 func (m *mockDistributionKeeper) FundCommunityPool(ctx context.Context, amount sdk.Coins, sender sdk.AccAddress) error {
 	m.calls++
+	return m.err
+}
+
+func (m *mockDistributionKeeper) DistributeFromFeePool(ctx context.Context, amount sdk.Coins, receiveAddr sdk.AccAddress) error {
 	return m.err
 }
 
