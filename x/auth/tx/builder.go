@@ -163,8 +163,8 @@ func (w *wrapper) GetPubKeys() ([]cryptotypes.PubKey, error) {
 	pks := make([]cryptotypes.PubKey, len(signerInfos))
 
 	for i, si := range signerInfos {
-		// NOTE: it is okay to leave this nil if there is no PubKey in the SignerInfo.
-		// PubKey's can be left unset in SignerInfo.
+		// A nil entry means the SignerInfo carries no PubKey, which is only
+		// valid when simulating: signature verification rejects it.
 		if si.PublicKey == nil {
 			continue
 		}

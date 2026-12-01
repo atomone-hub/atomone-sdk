@@ -519,9 +519,8 @@ func (m *AuthInfo) GetTip() *Tip {
 // SignerInfo describes the public key and signing mode of a single top-level
 // signer.
 type SignerInfo struct {
-	// public_key is the public key of the signer. It is optional for accounts
-	// that already exist in state. If unset, the verifier can use the required \
-	// signer address for this position and lookup the public key.
+	// public_key is the public key of the signer. It is required for signature
+	// verification and may only be omitted when simulating a transaction.
 	PublicKey *types.Any `protobuf:"bytes,1,opt,name=public_key,json=publicKey,proto3" json:"public_key,omitempty"`
 	// mode_info describes the signing mode of the signer and is a nested
 	// structure to support nested multisig pubkey's
