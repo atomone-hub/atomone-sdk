@@ -402,7 +402,7 @@ be burned or returned to the depositors.
   period if the percentage of `No` votes (excluding `Abstain` votes)  exceeds
   the threshold.
 * `BurnVoteQuorum` burns the proposal deposit if the proposal deposit if the vote does not reach quorum.
-* `BurnProposalDepositPrevote` burns the proposal deposit if it does not enter the voting phase.
+* `BurnProposalDepositPrevote` burns the proposal deposit if it does not enter the voting phase. Deposits that cover the minimum deposit in force when the proposal was submitted are refunded instead, since the minimum deposit can rise during the deposit period.
 
 > Note: These parameters are modifiable via governance.
 

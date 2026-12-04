@@ -131,6 +131,82 @@ func TestTickExpiredDepositPeriod(t *testing.T) {
 	checkInactiveProposalsQueue(t, ctx, suite.GovKeeper)
 }
 
+// TestTickExpiredDepositPeriodAfterMinDepositRise checks that, with
+// BurnProposalDepositPrevote set, a proposal that misses a minimum deposit
+// raised during its deposit period gets its deposits refunded when they
+// covered the minimum in force at submission, and burned otherwise.
+func TestTickExpiredDepositPeriodAfterMinDepositRise(t *testing.T) {
+	testCases := []struct {
+		name       string
+		shortfall  int64 // how far below the minimum at submission the total deposit ends
+		expRefunds bool
+	}{
+		{name: "deposits met the minimum at submission: refunded", shortfall: 0, expRefunds: true},
+		{name: "deposits below the minimum at submission: burned", shortfall: 1, expRefunds: false},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			suite := createTestSuite(t)
+			app := suite.App
+			ctx := app.BaseApp.NewContext(false)
+			addrs := simtestutil.AddTestAddrs(suite.BankKeeper, suite.StakingKeeper, ctx, 2, valTokens)
+			govMsgSvr := keeper.NewMsgServerImpl(suite.GovKeeper)
+
+			params, err := suite.GovKeeper.Params.Get(ctx)
+			require.NoError(t, err)
+			params.BurnProposalDepositPrevote = true
+			require.NoError(t, suite.GovKeeper.Params.Set(ctx, params))
+
+			minDeposit := suite.GovKeeper.GetMinDeposit(ctx)
+			minAmount := minDeposit.AmountOf(sdk.DefaultBondDenom)
+			initialAmount := suite.GovKeeper.GetMinInitialDeposit(ctx).AmountOf(sdk.DefaultBondDenom)
+			require.True(t, initialAmount.LT(minAmount))
+			proposerBalance := suite.BankKeeper.GetBalance(ctx, addrs[0], sdk.DefaultBondDenom)
+			backerBalance := suite.BankKeeper.GetBalance(ctx, addrs[1], sdk.DefaultBondDenom)
+
+			msg, err := v1.NewMsgSubmitProposal(
+				[]sdk.Msg{mkTestLegacyContent(t)},
+				sdk.NewCoins(sdk.NewCoin(sdk.DefaultBondDenom, initialAmount)),
+				addrs[0].String(), "", "Proposal", "description of proposal",
+			)
+			require.NoError(t, err)
+			res, err := govMsgSvr.SubmitProposal(ctx, msg)
+			require.NoError(t, err)
+			proposal, err := suite.GovKeeper.Proposals.Get(ctx, res.ProposalId)
+			require.NoError(t, err)
+			require.Equal(t, minDeposit, sdk.Coins(proposal.MinDepositAtSubmission))
+
+			// other proposals entering the voting period raise the minimum by 5%
+			raised := sdk.NewCoins(sdk.NewCoin(sdk.DefaultBondDenom, minAmount.MulRaw(105).QuoRaw(100)))
+			blockTime := ctx.BlockTime()
+			require.NoError(t, suite.GovKeeper.LastMinDeposit.Set(ctx, v1.LastMinDeposit{Value: raised, Time: &blockTime}))
+
+			backerAmount := minAmount.Sub(initialAmount).SubRaw(tc.shortfall)
+			_, err = govMsgSvr.Deposit(ctx, v1.NewMsgDeposit(addrs[1], res.ProposalId, sdk.NewCoins(sdk.NewCoin(sdk.DefaultBondDenom, backerAmount))))
+			require.NoError(t, err)
+			proposal, err = suite.GovKeeper.Proposals.Get(ctx, res.ProposalId)
+			require.NoError(t, err)
+			require.Equal(t, v1.StatusDepositPeriod, proposal.Status)
+
+			ctx = ctx.WithBlockTime(ctx.BlockTime().Add(*params.MaxDepositPeriod))
+			require.NoError(t, gov.EndBlocker(ctx, suite.GovKeeper))
+
+			_, err = suite.GovKeeper.Proposals.Get(ctx, res.ProposalId)
+			require.ErrorIs(t, err, collections.ErrNotFound)
+			proposerAfter := suite.BankKeeper.GetBalance(ctx, addrs[0], sdk.DefaultBondDenom)
+			backerAfter := suite.BankKeeper.GetBalance(ctx, addrs[1], sdk.DefaultBondDenom)
+			if tc.expRefunds {
+				require.Equal(t, proposerBalance, proposerAfter)
+				require.Equal(t, backerBalance, backerAfter)
+			} else {
+				require.Equal(t, proposerBalance.Amount.Sub(initialAmount), proposerAfter.Amount)
+				require.Equal(t, backerBalance.Amount.Sub(backerAmount), backerAfter.Amount)
+			}
+		})
+	}
+}
+
 func TestTickMultipleExpiredDepositPeriod(t *testing.T) {
 	suite := createTestSuite(t)
 	app := suite.App
