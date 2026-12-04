@@ -440,6 +440,8 @@ func TestTallyJailedValidator(t *testing.T) {
 	consAddr, err := val2.GetConsAddr()
 	assert.NilError(t, err)
 	f.stakingKeeper.Jail(ctx, sdk.ConsAddress(consAddr))
+	// the jailed validator leaves the last validator set at the staking EndBlocker
+	f.stakingKeeper.EndBlocker(ctx)
 
 	tp := TestProposal
 	proposal, err := f.govKeeper.SubmitProposal(ctx, tp, "", "test", "description", addrs[0])
@@ -561,4 +563,60 @@ func TestTallyGovernors(t *testing.T) {
 	assert.Equal(t, tallyResults.YesCount, govTokens.Add(delTokens).String())
 	assert.Equal(t, tallyResults.NoCount, "180000000000")
 	assert.Equal(t, tallyResults.AbstainCount, "0")
+}
+
+// TestTallyValidatorJailedInEndingBlock checks that a validator jailed in the
+// block that ends the vote, here by its operator undelegating the whole
+// self-delegation, still carries its delegators' votes: it is bonded until the
+// staking EndBlocker, which runs after gov's. Once the staking EndBlocker has
+// moved it to unbonding, its delegators no longer vote, as before.
+func TestTallyValidatorJailedInEndingBlock(t *testing.T) {
+	t.Parallel()
+
+	f := initFixture(t)
+
+	ctx := f.ctx
+
+	addrs, valAddrs := createValidators(t, f, []int64{5, 6, 7})
+
+	delTokens := f.stakingKeeper.TokensFromConsensusPower(ctx, 30)
+	val1, err := f.stakingKeeper.GetValidator(ctx, valAddrs[0])
+	assert.NilError(t, err)
+	_, err = f.stakingKeeper.Delegate(ctx, addrs[3], delTokens, stakingtypes.Unbonded, val1, true)
+	assert.NilError(t, err)
+	_, err = f.stakingKeeper.EndBlocker(ctx)
+	assert.NilError(t, err)
+
+	proposal, err := f.govKeeper.SubmitProposal(ctx, TestProposal, "", "test", "description", addrs[0])
+	assert.NilError(t, err)
+	proposal.Status = v1.StatusVotingPeriod
+	assert.NilError(t, f.govKeeper.SetProposal(ctx, proposal))
+
+	assert.NilError(t, f.govKeeper.AddVote(ctx, proposal.Id, addrs[3], v1.NewNonSplitVoteOption(v1.OptionYes), ""))
+	assert.NilError(t, f.govKeeper.AddVote(ctx, proposal.Id, addrs[1], v1.NewNonSplitVoteOption(v1.OptionNo), ""))
+
+	// the operator of val1 undelegates its whole self-delegation, which jails val1
+	selfDel, err := f.stakingKeeper.GetDelegation(ctx, addrs[0], valAddrs[0])
+	assert.NilError(t, err)
+	_, _, err = f.stakingKeeper.Undelegate(ctx, addrs[0], valAddrs[0], selfDel.Shares)
+	assert.NilError(t, err)
+	val1, err = f.stakingKeeper.GetValidator(ctx, valAddrs[0])
+	assert.NilError(t, err)
+	assert.Assert(t, val1.IsJailed())
+	assert.Assert(t, val1.IsBonded())
+
+	proposal, err = f.govKeeper.Proposals.Get(ctx, proposal.Id)
+	assert.NilError(t, err)
+	passes, _, _, tallyResults, err := f.govKeeper.Tally(ctx, proposal)
+	assert.NilError(t, err)
+	assert.Assert(t, passes)
+	assert.Equal(t, tallyResults.YesCount, delTokens.String())
+
+	// after the staking EndBlocker val1 is unbonding and its delegators no longer vote
+	_, err = f.stakingKeeper.EndBlocker(ctx)
+	assert.NilError(t, err)
+	passes, _, _, tallyResults, err = f.govKeeper.Tally(ctx, proposal)
+	assert.NilError(t, err)
+	assert.Assert(t, !passes)
+	assert.Equal(t, tallyResults.YesCount, "0")
 }

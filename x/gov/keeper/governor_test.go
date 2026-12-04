@@ -312,7 +312,7 @@ func TestInitGenesis_GovernorSelfDelegationNotDoubled(t *testing.T) {
 		m.accKeeper.EXPECT().SetModuleAccount(gomock.Any(), gomock.Any()).AnyTimes()
 
 		// Staking keeper expectations
-		m.stakingKeeper.EXPECT().IterateBondedValidatorsByPower(gomock.Any(), gomock.Any()).AnyTimes()
+		m.stakingKeeper.EXPECT().IterateLastValidators(gomock.Any(), gomock.Any()).AnyTimes()
 		m.stakingKeeper.EXPECT().BondDenom(gomock.Any()).Return("stake", nil).AnyTimes()
 		m.stakingKeeper.EXPECT().GetValidator(gomock.Any(), gomock.Any()).Return(stakingtypes.Validator{
 			OperatorAddress: valAddr.String(),
@@ -421,7 +421,7 @@ func TestInitGenesis_InactiveGovernorSelfDelegationIsProcessed(t *testing.T) {
 		m.accKeeper.EXPECT().SetModuleAccount(gomock.Any(), gomock.Any()).AnyTimes()
 
 		// Staking keeper expectations
-		m.stakingKeeper.EXPECT().IterateBondedValidatorsByPower(gomock.Any(), gomock.Any()).AnyTimes()
+		m.stakingKeeper.EXPECT().IterateLastValidators(gomock.Any(), gomock.Any()).AnyTimes()
 		m.stakingKeeper.EXPECT().BondDenom(gomock.Any()).Return("stake", nil).AnyTimes()
 		m.stakingKeeper.EXPECT().GetValidator(gomock.Any(), gomock.Any()).Return(stakingtypes.Validator{
 			OperatorAddress: valAddr.String(),
