@@ -6,6 +6,7 @@ import (
 	"github.com/cosmos/cosmos-sdk/codec"
 	codectypes "github.com/cosmos/cosmos-sdk/codec/types"
 	sdk "github.com/cosmos/cosmos-sdk/types"
+	sdkerrors "github.com/cosmos/cosmos-sdk/types/errors"
 	sdktx "github.com/cosmos/cosmos-sdk/types/tx"
 	"github.com/cosmos/cosmos-sdk/x/authz"
 	"github.com/cosmos/cosmos-sdk/x/gov/types"
@@ -234,6 +235,15 @@ func (msg MsgUpdateGovernorStatus) ValidateBasic() error {
 		return types.ErrInvalidGovernorStatus.Wrap(msg.GetStatus().String())
 	}
 	return nil
+}
+
+// ValidateBasic implements the sdk.Msg interface. It lets SubmitProposal reject
+// invalid gov params before the proposal goes to a vote.
+func (msg MsgUpdateParams) ValidateBasic() error {
+	if _, err := sdk.AccAddressFromBech32(msg.Authority); err != nil {
+		return sdkerrors.ErrInvalidAddress.Wrapf("invalid authority address: %s", err)
+	}
+	return msg.Params.ValidateBasic()
 }
 
 // ContainsSelfExecAsAuthority reports whether any of msgs is, or nests through
