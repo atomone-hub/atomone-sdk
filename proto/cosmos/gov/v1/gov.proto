@@ -124,6 +124,13 @@ message Proposal {
   // times_voting_period_extended is the number of times the voting period
   // has been extended from one of the core DAOs.
   uint32 times_voting_period_extended = 18;
+
+  // min_deposit_at_submission is the minimum deposit in force when the proposal
+  // was submitted. If the minimum deposit rises during the deposit period and
+  // the proposal misses it at the deadline, deposits covering this value are
+  // refunded instead of burned. Empty for proposals submitted before this
+  // field existed.
+  repeated cosmos.base.v1beta1.Coin min_deposit_at_submission = 19 [(gogoproto.nullable) = false];
 }
 
 // ProposalStatus enumerates the valid statuses of a proposal.
