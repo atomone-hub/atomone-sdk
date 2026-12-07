@@ -214,7 +214,7 @@ func (txh TxTimeoutHeightDecorator) AnteHandle(ctx sdk.Context, tx sdk.Tx, simul
 	// height is the initial height, which is the height the tx executes at.
 	expiresAtCurrentHeight := ctx.IsCheckTx() && !ctx.IsInitialBlock()
 	timeoutHeight := timeoutTx.GetTimeoutHeight()
-	blockHeight := uint64(ctx.BlockHeight())
+	blockHeight := uint64(ctx.BlockHeight()) // #nosec G115 -- block heights are never negative
 	if timeoutHeight > 0 && (blockHeight > timeoutHeight || (expiresAtCurrentHeight && blockHeight == timeoutHeight)) {
 		return ctx, errorsmod.Wrapf(
 			sdkerrors.ErrTxTimeoutHeight, "block height: %d, timeout height: %d", ctx.BlockHeight(), timeoutHeight,
