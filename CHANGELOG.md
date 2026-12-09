@@ -56,7 +56,7 @@ Ref: https://keepachangelog.com/en/1.0.0/
 * (x/auth) [#171](https://github.com/atomone-hub/atomone-sdk/pull/171) Reject in `CheckTx` transactions whose `timeout_height` equals the last committed height (GHSA-m5cv-cwvp-25hg)
 * (x/gov) [#166](https://github.com/atomone-hub/atomone-sdk/pull/166) Make gov params validation errors deterministic and validate `MsgUpdateParams` at proposal submission (CONSENSUS BREAKING BUGFIX)
 * (x/gov) [#167](https://github.com/atomone-hub/atomone-sdk/pull/167) Tally against the last validator set, so a validator jailed in the block that ends the vote still counts (CONSENSUS BREAKING BUGFIX)
-* (x/dynamicfee) [#169](https://github.com/atomone-hub/atomone-sdk/pull/169) Exclude the gas of ante-failed transactions from the dynamic fee window
+* (x/dynamicfee) [#169](https://github.com/atomone-hub/atomone-sdk/pull/169) Exclude the gas of ante-failed transactions from the dynamic fee window (CONSENSUS BREAKING BUGFIX)
 * (x/staking) [#165](https://github.com/atomone-hub/atomone-sdk/pull/165) Refund the fee and clear the rotation lock of a consensus key rotation that is skipped because the validator leaves the bonded set or is jailed in the same block, and reject the rotation of an already jailed validator. The `DistributionKeeper` expected interface gains `DistributeFromFeePool` (CONSENSUS BREAKING BUGFIX)
 * (x/gov) [#160](https://github.com/atomone-hub/atomone-sdk/pull/160) Export the min deposit throttler times as stored instead of the block time of the export context
 * (x/gov) [#144](https://github.com/atomone-hub/atomone-sdk/pull/144) Align the `MsgUpdateGovernorStatus`, `MsgProposeLaw` and `MsgProposeConstitutionAmendment` LegacyAmino registrations with the proto `amino.name`
