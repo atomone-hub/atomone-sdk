@@ -607,7 +607,10 @@ func TestTallyValidatorJailedInEndingBlock(t *testing.T) {
 
 	proposal, err = f.govKeeper.Proposals.Get(ctx, proposal.Id)
 	assert.NilError(t, err)
-	passes, _, _, tallyResults, err := f.govKeeper.Tally(ctx, proposal)
+	// Tally removes the votes it counts, so tally on a discarded cache context
+	// to keep them for the second tally.
+	cacheCtx, _ := ctx.CacheContext()
+	passes, _, _, tallyResults, err := f.govKeeper.Tally(cacheCtx, proposal)
 	assert.NilError(t, err)
 	assert.Assert(t, passes)
 	assert.Equal(t, tallyResults.YesCount, delTokens.String())
@@ -619,4 +622,5 @@ func TestTallyValidatorJailedInEndingBlock(t *testing.T) {
 	assert.NilError(t, err)
 	assert.Assert(t, !passes)
 	assert.Equal(t, tallyResults.YesCount, "0")
+	assert.Equal(t, tallyResults.NoCount, f.stakingKeeper.TokensFromConsensusPower(ctx, 6).String())
 }
