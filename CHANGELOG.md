@@ -40,6 +40,10 @@ Ref: https://keepachangelog.com/en/1.0.0/
 
 ## [v0.500.7](https://github.com/atomone-hub/cosmos-sdk/releases/tag/v0.500.7) - 2026-12-09
 
+### Improvements
+
+* (deps) [#170](https://github.com/atomone-hub/atomone-sdk/pull/170) Bump CometBFT to v0.38.27 (GHSA-xhmq-g59g-c4cv)
+
 ### Bug Fixes
 
 * (x/auth) [#171](https://github.com/atomone-hub/atomone-sdk/pull/171) Reject in `CheckTx` transactions whose `timeout_height` equals the last committed height (GHSA-m5cv-cwvp-25hg)

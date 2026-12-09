@@ -20,6 +20,7 @@ import (
 	"github.com/cosmos/cosmos-sdk/x/consensus/exported"
 	"github.com/cosmos/cosmos-sdk/x/consensus/types"
 	govtypes "github.com/cosmos/cosmos-sdk/x/gov/types"
+	stakingtypes "github.com/cosmos/cosmos-sdk/x/staking/types"
 )
 
 var StoreKey = "Consensus"
@@ -98,6 +99,37 @@ func (k Keeper) UpdateParams(ctx context.Context, msg *types.MsgUpdateParams) (*
 		return nil, err
 	}
 
+<<<<<<< HEAD
+=======
+	// SECURITY: Block.MaxBytes must hold a block's header, the last commit of
+	// the largest validator set CometBFT accepts and the evidence. CometBFT's
+	// ValidateBasic only rejects 0, values below -1 and values above
+	// MaxBlockSizeBytes, but a smaller limit makes MaxDataBytesNoEvidence panic
+	// when the block that stores it is committed, and again on every restart
+	// as the node replays that block. The commit is sized for the largest
+	// validator set the staking MaxValidators param allows, so that a later
+	// increase of the validator set cannot reach the panic either. CometBFT's
+	// MaxVotesCount is not used: at its MaxSignatureSize, sized for ML-DSA-65,
+	// that commit alone exceeds the default Block.MaxBytes.
+	if nextParams.Block.MaxBytes != -1 {
+		minMaxBytes := cmttypes.MaxOverheadForBlock + cmttypes.MaxHeaderBytes +
+			cmttypes.MaxCommitBytes(int(stakingtypes.MaxMaxValidators)) + nextParams.Evidence.MaxBytes
+		if nextParams.Block.MaxBytes < minMaxBytes {
+			return nil, fmt.Errorf("Block.MaxBytes %d is below %d, the size of a block header, commit and evidence; use -1 for the maximum or a larger limit", nextParams.Block.MaxBytes, minMaxBytes)
+		}
+	}
+
+	// SECURITY: Block.MaxGas must leave room for ordinary transactions.
+	// CometBFT's ValidateBasic only rejects values below -1, but the ante
+	// handler refuses every transaction whose gas limit exceeds Block.MaxGas and
+	// CometBFT's mempool enforces 0 as a block gas budget of zero. A budget
+	// below the gas of a transaction refuses all of them, including the votes
+	// on a proposal that would repair the parameter.
+	if nextParams.Block.MaxGas != -1 && nextParams.Block.MaxGas < MinBlockMaxGas {
+		return nil, fmt.Errorf("Block.MaxGas %d is below %d; use -1 for unlimited or a larger limit", nextParams.Block.MaxGas, MinBlockMaxGas)
+	}
+
+>>>>>>> e11c836082 (build(deps): bump CometBFT to v0.38.27 (#170))
 	// SECURITY: Validator.PubKeyTypes may only be extended, never shrunk.
 	// CometBFT's ValidateBasic only checks that the list is non-empty and
 	// contains known types, so an update that drops a currently allowed type
