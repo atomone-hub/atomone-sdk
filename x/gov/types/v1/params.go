@@ -255,6 +255,16 @@ func (p Params) ValidateBasic() error {
 		return fmt.Errorf("maximum deposit period must be positive: %s", p.MaxDepositPeriod)
 	}
 
+	if p.QuorumRange == nil {
+		return errors.New("quorum range must not be nil")
+	}
+	if p.ConstitutionAmendmentQuorumRange == nil {
+		return errors.New("constitution amendment quorum range must not be nil")
+	}
+	if p.LawQuorumRange == nil {
+		return errors.New("law quorum range must not be nil")
+	}
+
 	// A slice, not a map: the first error must be the same on every node.
 	for _, q := range []struct{ label, value string }{
 		{"quorumRange.min", p.QuorumRange.Min},

@@ -43,6 +43,21 @@ func TestParamsValidateBasicErrorTextIsDeterministic(t *testing.T) {
 			expErr: "governor status change period must be positive: 0s",
 		},
 		{
+			name:   "nil quorum range",
+			modify: func(p *v1.Params) { p.QuorumRange = nil },
+			expErr: "quorum range must not be nil",
+		},
+		{
+			name:   "nil constitution amendment quorum range",
+			modify: func(p *v1.Params) { p.ConstitutionAmendmentQuorumRange = nil },
+			expErr: "constitution amendment quorum range must not be nil",
+		},
+		{
+			name:   "nil law quorum range",
+			modify: func(p *v1.Params) { p.LawQuorumRange = nil },
+			expErr: "law quorum range must not be nil",
+		},
+		{
 			name: "several invalid quorum ranges report the first in a fixed order",
 			modify: func(p *v1.Params) {
 				p.QuorumRange.Min = "10"
