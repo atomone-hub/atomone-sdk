@@ -50,8 +50,19 @@ func (k *Keeper) UpdateDynamicfee(ctx context.Context) error {
 	// without ever influencing the base gas price. Reading the block gas meter
 	// here closes that accounting gap and keeps the dynamic fee window in sync
 	// with the gas the block actually charged.
+	//
+	// The gas of transactions whose ante handler failed is excluded: their
+	// ante writes, including the fee deduction, are discarded, so they pay
+	// nothing and must not raise the price paid by everyone else.
 	if blockGasMeter := sdkCtx.BlockGasMeter(); blockGasMeter != nil {
 		blockGas := blockGasMeter.GasConsumed()
+		if anteFailed := sdkCtx.AnteFailedBlockGasMeter(); anteFailed != nil {
+			if unpaid := anteFailed.GasConsumed(); unpaid < blockGas {
+				blockGas -= unpaid
+			} else {
+				blockGas = 0
+			}
+		}
 		// Clamp to the module's max block gas so a block never records more than
 		// full utilization. maxBlockGas is authoritative for the module's
 		// accounting: when the consensus MaxGas is set it equals it, and when it

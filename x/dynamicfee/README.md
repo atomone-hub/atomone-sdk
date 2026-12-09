@@ -77,7 +77,9 @@ The `dynamicfee` module records the gas consumed in the current block by reading
 the consensus block gas meter in the `endBlocker`, where the base fee and
 learning rate are also updated. Sourcing the value from the block gas meter
 ensures the gas of every transaction charged to the block is accounted for,
-including transactions whose messages failed or ran out of gas.
+including transactions whose messages failed or ran out of gas. The gas of
+transactions whose ante handler failed is excluded: their writes, including the
+fee deduction, are discarded, so they pay nothing.
 
 ## State
 
