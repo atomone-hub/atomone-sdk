@@ -23,8 +23,8 @@ type StakingKeeper interface {
 	GetValidator(context.Context, sdk.ValAddress) (stakingtypes.Validator, error)
 	GetDelegation(context.Context, sdk.AccAddress, sdk.ValAddress) (stakingtypes.Delegation, error)
 
-	// iterate through bonded validators by operator address, execute func for each validator
-	IterateBondedValidatorsByPower(
+	// iterate through the validator set of the last block, execute func for each validator
+	IterateLastValidators(
 		context.Context, func(index int64, validator stakingtypes.ValidatorI) (stop bool),
 	) error
 
