@@ -38,6 +38,12 @@ Ref: https://keepachangelog.com/en/1.0.0/
 
 ## [Unreleased]
 
+## [v0.500.7](https://github.com/atomone-hub/cosmos-sdk/releases/tag/v0.500.7) - 2026-12-09
+
+### Bug Fixes
+
+* (x/auth) [#171](https://github.com/atomone-hub/atomone-sdk/pull/171) Reject in `CheckTx` transactions whose `timeout_height` equals the last committed height (GHSA-m5cv-cwvp-25hg)
+
 ## [v0.500.6](https://github.com/atomone-hub/cosmos-sdk/releases/tag/v0.500.6) - 2026-10-15
 
 > Note, v0.500.3-v0.500.5 have been retracted because they were tagged on wrong commits.
