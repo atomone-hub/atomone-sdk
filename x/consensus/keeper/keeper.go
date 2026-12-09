@@ -20,6 +20,7 @@ import (
 	"github.com/cosmos/cosmos-sdk/x/consensus/exported"
 	"github.com/cosmos/cosmos-sdk/x/consensus/types"
 	govtypes "github.com/cosmos/cosmos-sdk/x/gov/types"
+	stakingtypes "github.com/cosmos/cosmos-sdk/x/staking/types"
 )
 
 var StoreKey = "Consensus"
@@ -107,11 +108,14 @@ func (k Keeper) UpdateParams(ctx context.Context, msg *types.MsgUpdateParams) (*
 	// ValidateBasic only rejects 0, values below -1 and values above
 	// MaxBlockSizeBytes, but a smaller limit makes MaxDataBytesNoEvidence panic
 	// when the block that stores it is committed, and again on every restart
-	// as the node replays that block. The commit is sized for MaxVotesCount so
-	// that a later increase of the validator set cannot reach the panic either.
+	// as the node replays that block. The commit is sized for the largest
+	// validator set the staking MaxValidators param allows, so that a later
+	// increase of the validator set cannot reach the panic either. CometBFT's
+	// MaxVotesCount is not used: at its MaxSignatureSize, sized for ML-DSA-65,
+	// that commit alone exceeds the default Block.MaxBytes.
 	if nextParams.Block.MaxBytes != -1 {
 		minMaxBytes := cmttypes.MaxOverheadForBlock + cmttypes.MaxHeaderBytes +
-			cmttypes.MaxCommitBytes(cmttypes.MaxVotesCount) + nextParams.Evidence.MaxBytes
+			cmttypes.MaxCommitBytes(int(stakingtypes.MaxMaxValidators)) + nextParams.Evidence.MaxBytes
 		if nextParams.Block.MaxBytes < minMaxBytes {
 			return nil, fmt.Errorf("Block.MaxBytes %d is below %d, the size of a block header, commit and evidence; use -1 for the maximum or a larger limit", nextParams.Block.MaxBytes, minMaxBytes)
 		}
