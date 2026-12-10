@@ -44,7 +44,7 @@ type fixture struct {
 // accordingly.
 // - setup 1 active and 1 inactive governors
 // - initiates the validators with a self delegation of 1:
-//   - setup IterateBondedValidatorsByPower call
+//   - setup IterateLastValidators call
 //   - setup IterateDelegations call for validators
 func newFixture(t *testing.T, ctx sdk.Context, numVals, numDelegators,
 	numGovernors int, govKeeper *keeper.Keeper, mocks mocks,
@@ -81,7 +81,7 @@ func newFixture(t *testing.T, ctx sdk.Context, numVals, numDelegators,
 		s.delegate(sdk.AccAddress(valAddrs[i]), valAddrs[i], 1)
 	}
 	mocks.stakingKeeper.EXPECT().
-		IterateBondedValidatorsByPower(ctx, gomock.Any()).
+		IterateLastValidators(ctx, gomock.Any()).
 		DoAndReturn(
 			func(ctx context.Context, fn func(index int64, validator stakingtypes.ValidatorI) bool) error {
 				for i := 0; i < len(valAddrs); i++ {

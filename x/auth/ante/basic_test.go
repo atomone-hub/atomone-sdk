@@ -192,15 +192,22 @@ func TestTxTimeoutHeightDecorator(t *testing.T) {
 	gasLimit := testdata.NewTestGasLimit()
 
 	testCases := []struct {
-		name        string
-		timeout     uint64
-		height      int64
-		expectedErr error
+		name         string
+		timeout      uint64
+		height       int64
+		checkTx      bool
+		initialBlock bool
+		expectedErr  error
 	}{
-		{"default value", 0, 10, nil},
-		{"no timeout (greater height)", 15, 10, nil},
-		{"no timeout (same height)", 10, 10, nil},
-		{"timeout (smaller height)", 9, 10, sdkerrors.ErrTxTimeoutHeight},
+		{"default value", 0, 10, false, false, nil},
+		{"no timeout (greater height)", 15, 10, false, false, nil},
+		{"no timeout (same height)", 10, 10, false, false, nil},
+		{"timeout (smaller height)", 9, 10, false, false, sdkerrors.ErrTxTimeoutHeight},
+		{"no timeout during CheckTx (greater height)", 11, 10, true, false, nil},
+		{"timeout during CheckTx (same height)", 10, 10, true, false, sdkerrors.ErrTxTimeoutHeight},
+		{"timeout during CheckTx (smaller height)", 9, 10, true, false, sdkerrors.ErrTxTimeoutHeight},
+		{"no timeout during initial block CheckTx (same height)", 10, 10, true, true, nil},
+		{"timeout during initial block CheckTx (smaller height)", 9, 10, true, true, sdkerrors.ErrTxTimeoutHeight},
 	}
 
 	for _, tc := range testCases {
@@ -220,7 +227,7 @@ func TestTxTimeoutHeightDecorator(t *testing.T) {
 			tx, err := suite.CreateTestTx(suite.ctx, privs, accNums, accSeqs, suite.ctx.ChainID(), signing.SignMode_SIGN_MODE_DIRECT)
 			require.NoError(t, err)
 
-			ctx := suite.ctx.WithBlockHeight(tc.height)
+			ctx := suite.ctx.WithBlockHeight(tc.height).WithIsCheckTx(tc.checkTx).WithIsInitialBlock(tc.initialBlock)
 			_, err = antehandler(ctx, tx, true)
 			require.ErrorIs(t, err, tc.expectedErr)
 		})

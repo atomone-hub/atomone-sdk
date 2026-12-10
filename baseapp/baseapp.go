@@ -851,6 +851,9 @@ func (app *BaseApp) runTx(mode execMode, txBytes []byte) (gInfo sdk.GasInfo, res
 	}()
 
 	blockGasConsumed := false
+	// antePassed reports whether the ante handler completed and its writes,
+	// including the fee deduction, were committed.
+	antePassed := app.anteHandler == nil
 
 	// consumeBlockGas makes sure block gas is consumed at most once. It must
 	// happen after tx processing, and must be executed even if tx processing
@@ -858,9 +861,15 @@ func (app *BaseApp) runTx(mode execMode, txBytes []byte) (gInfo sdk.GasInfo, res
 	consumeBlockGas := func() {
 		if !blockGasConsumed {
 			blockGasConsumed = true
-			ctx.BlockGasMeter().ConsumeGas(
-				ctx.GasMeter().GasConsumedToLimit(), "block gas meter",
-			)
+			gas := ctx.GasMeter().GasConsumedToLimit()
+			// Record the gas of a tx that paid no fee before charging the block
+			// gas meter, which panics once the block is out of gas.
+			if !antePassed {
+				if meter := ctx.AnteFailedBlockGasMeter(); meter != nil {
+					meter.ConsumeGas(gas, "ante failed block gas meter")
+				}
+			}
+			ctx.BlockGasMeter().ConsumeGas(gas, "block gas meter")
 		}
 	}
 
@@ -935,6 +944,7 @@ func (app *BaseApp) runTx(mode execMode, txBytes []byte) (gInfo sdk.GasInfo, res
 
 		msCache.Write()
 		anteEvents = events.ToABCIEvents()
+		antePassed = true
 	}
 
 	if mode == execModeCheck {

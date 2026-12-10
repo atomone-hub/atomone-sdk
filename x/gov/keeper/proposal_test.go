@@ -161,6 +161,24 @@ func (suite *KeeperTestSuite) TestSubmitProposal() {
 	}
 }
 
+// TestSubmitProposalInvalidGovParams verifies that a proposal carrying invalid
+// gov params is rejected at submission instead of failing at execution.
+func (suite *KeeperTestSuite) TestSubmitProposalInvalidGovParams() {
+	govAcct := suite.govKeeper.GetGovernanceAccount(suite.ctx).GetAddress().String()
+	zero := time.Duration(0)
+	params := v1.DefaultParams()
+	params.GovernorStatusChangePeriod = &zero
+
+	msg := &v1.MsgUpdateParams{Authority: govAcct, Params: params}
+	_, err := suite.govKeeper.SubmitProposal(suite.ctx, []sdk.Msg{msg}, "", "title", "summary", suite.addrs[0])
+	suite.Require().ErrorIs(err, types.ErrInvalidProposalMsg)
+	suite.Require().ErrorContains(err, "governor status change period must be positive: 0s")
+
+	msg.Params = v1.DefaultParams()
+	_, err = suite.govKeeper.SubmitProposal(suite.ctx, []sdk.Msg{msg}, "", "title", "summary", suite.addrs[0])
+	suite.Require().NoError(err)
+}
+
 // TestSubmitProposalSelfExec verifies how SubmitProposal treats authz.MsgExec proposal
 // messages: a self-executing one (grantee == granter == authority, possibly nested,
 // up to the nesting-depth cap) is rejected, while a valid cross-account MsgExec — grantee

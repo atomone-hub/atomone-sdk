@@ -1,6 +1,7 @@
 package v1
 
 import (
+	"errors"
 	"fmt"
 	"math/big"
 	"time"
@@ -247,30 +248,41 @@ func (p Params) ValidateBasic() error {
 	}
 
 	if p.MaxDepositPeriod == nil {
-		return fmt.Errorf("maximum deposit period must not be nil: %d", p.MaxDepositPeriod)
+		return errors.New("maximum deposit period must not be nil")
 	}
 
 	if p.MaxDepositPeriod.Seconds() <= 0 {
-		return fmt.Errorf("maximum deposit period must be positive: %d", p.MaxDepositPeriod)
+		return fmt.Errorf("maximum deposit period must be positive: %s", p.MaxDepositPeriod)
 	}
 
-	for label, q := range map[string]string{
-		"quorumRange.min":                      p.QuorumRange.Min,
-		"quorumRange.max":                      p.QuorumRange.Max,
-		"constitutionAmendmentQuorumRange.min": p.ConstitutionAmendmentQuorumRange.Min,
-		"constitutionAmendmentQuorumRange.max": p.ConstitutionAmendmentQuorumRange.Max,
-		"lawQuorumRange.min":                   p.LawQuorumRange.Min,
-		"lawQuorumRange.max":                   p.LawQuorumRange.Max,
+	if p.QuorumRange == nil {
+		return errors.New("quorum range must not be nil")
+	}
+	if p.ConstitutionAmendmentQuorumRange == nil {
+		return errors.New("constitution amendment quorum range must not be nil")
+	}
+	if p.LawQuorumRange == nil {
+		return errors.New("law quorum range must not be nil")
+	}
+
+	// A slice, not a map: the first error must be the same on every node.
+	for _, q := range []struct{ label, value string }{
+		{"quorumRange.min", p.QuorumRange.Min},
+		{"quorumRange.max", p.QuorumRange.Max},
+		{"constitutionAmendmentQuorumRange.min", p.ConstitutionAmendmentQuorumRange.Min},
+		{"constitutionAmendmentQuorumRange.max", p.ConstitutionAmendmentQuorumRange.Max},
+		{"lawQuorumRange.min", p.LawQuorumRange.Min},
+		{"lawQuorumRange.max", p.LawQuorumRange.Max},
 	} {
-		quorum, err := math.LegacyNewDecFromStr(q)
+		quorum, err := math.LegacyNewDecFromStr(q.value)
 		if err != nil {
-			return fmt.Errorf("invalid %s string: %w", label, err)
+			return fmt.Errorf("invalid %s string: %w", q.label, err)
 		}
 		if quorum.IsNegative() {
-			return fmt.Errorf("%s must be positive: %s", label, quorum)
+			return fmt.Errorf("%s must be positive: %s", q.label, quorum)
 		}
 		if quorum.GT(math.LegacyOneDec()) {
-			return fmt.Errorf("%s too large: %s", label, quorum)
+			return fmt.Errorf("%s too large: %s", q.label, quorum)
 		}
 	}
 
@@ -516,11 +528,11 @@ func (p Params) ValidateBasic() error {
 	}
 
 	if p.GovernorStatusChangePeriod == nil {
-		return fmt.Errorf("governor status change period must not be nil: %d", p.GovernorStatusChangePeriod)
+		return errors.New("governor status change period must not be nil")
 	}
 
 	if p.GovernorStatusChangePeriod.Seconds() <= 0 {
-		return fmt.Errorf("governor status change period must be positive: %d", p.GovernorStatusChangePeriod)
+		return fmt.Errorf("governor status change period must be positive: %s", p.GovernorStatusChangePeriod)
 	}
 
 	minGovernorSelfDelegation, ok := math.NewIntFromString(p.MinGovernorSelfDelegation)

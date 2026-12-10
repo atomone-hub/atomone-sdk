@@ -16357,6 +16357,38 @@ paths:
                         voting period
 
                         has been extended from one of the core DAOs.
+                    min_deposit_at_submission:
+                      type: array
+                      items:
+                        type: object
+                        properties:
+                          denom:
+                            type: string
+                          amount:
+                            type: string
+                        description: >-
+                          Coin defines a token with a denomination and an
+                          amount.
+
+
+                          NOTE: The amount field is an Int which implements the
+                          custom method
+
+                          signatures required by gogoproto.
+                      description: >-
+                        min_deposit_at_submission is the minimum deposit in
+                        force when the proposal
+
+                        was submitted. If the minimum deposit rises during the
+                        deposit period and
+
+                        the proposal misses it at the deadline, deposits
+                        covering this value are
+
+                        refunded instead of burned. Empty for proposals
+                        submitted before this
+
+                        field existed.
                   description: >-
                     Proposal defines the core field members of a governance
                     proposal.
@@ -16989,6 +17021,37 @@ paths:
                       voting period
 
                       has been extended from one of the core DAOs.
+                  min_deposit_at_submission:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        denom:
+                          type: string
+                        amount:
+                          type: string
+                      description: >-
+                        Coin defines a token with a denomination and an amount.
+
+
+                        NOTE: The amount field is an Int which implements the
+                        custom method
+
+                        signatures required by gogoproto.
+                    description: >-
+                      min_deposit_at_submission is the minimum deposit in force
+                      when the proposal
+
+                      was submitted. If the minimum deposit rises during the
+                      deposit period and
+
+                      the proposal misses it at the deadline, deposits covering
+                      this value are
+
+                      refunded instead of burned. Empty for proposals submitted
+                      before this
+
+                      field existed.
             description: >-
               QueryProposalResponse is the response type for the Query/Proposal
               RPC method.
@@ -39828,6 +39891,33 @@ definitions:
         description: |-
           times_voting_period_extended is the number of times the voting period
           has been extended from one of the core DAOs.
+      min_deposit_at_submission:
+        type: array
+        items:
+          type: object
+          properties:
+            denom:
+              type: string
+            amount:
+              type: string
+          description: |-
+            Coin defines a token with a denomination and an amount.
+
+            NOTE: The amount field is an Int which implements the custom method
+            signatures required by gogoproto.
+        description: >-
+          min_deposit_at_submission is the minimum deposit in force when the
+          proposal
+
+          was submitted. If the minimum deposit rises during the deposit period
+          and
+
+          the proposal misses it at the deadline, deposits covering this value
+          are
+
+          refunded instead of burned. Empty for proposals submitted before this
+
+          field existed.
     description: Proposal defines the core field members of a governance proposal.
   cosmos.gov.v1.ProposalStatus:
     type: string
@@ -40966,6 +41056,37 @@ definitions:
               period
 
               has been extended from one of the core DAOs.
+          min_deposit_at_submission:
+            type: array
+            items:
+              type: object
+              properties:
+                denom:
+                  type: string
+                amount:
+                  type: string
+              description: >-
+                Coin defines a token with a denomination and an amount.
+
+
+                NOTE: The amount field is an Int which implements the custom
+                method
+
+                signatures required by gogoproto.
+            description: >-
+              min_deposit_at_submission is the minimum deposit in force when the
+              proposal
+
+              was submitted. If the minimum deposit rises during the deposit
+              period and
+
+              the proposal misses it at the deadline, deposits covering this
+              value are
+
+              refunded instead of burned. Empty for proposals submitted before
+              this
+
+              field existed.
     description: >-
       QueryProposalResponse is the response type for the Query/Proposal RPC
       method.
@@ -41266,6 +41387,37 @@ definitions:
                 period
 
                 has been extended from one of the core DAOs.
+            min_deposit_at_submission:
+              type: array
+              items:
+                type: object
+                properties:
+                  denom:
+                    type: string
+                  amount:
+                    type: string
+                description: >-
+                  Coin defines a token with a denomination and an amount.
+
+
+                  NOTE: The amount field is an Int which implements the custom
+                  method
+
+                  signatures required by gogoproto.
+              description: >-
+                min_deposit_at_submission is the minimum deposit in force when
+                the proposal
+
+                was submitted. If the minimum deposit rises during the deposit
+                period and
+
+                the proposal misses it at the deadline, deposits covering this
+                value are
+
+                refunded instead of burned. Empty for proposals submitted before
+                this
+
+                field existed.
           description: Proposal defines the core field members of a governance proposal.
         description: proposals defines all the requested governance proposals.
       pagination:

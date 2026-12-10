@@ -126,6 +126,11 @@ func (keeper Keeper) SubmitProposal(ctx context.Context, messages []sdk.Msg, met
 	if err != nil {
 		return v1.Proposal{}, err
 	}
+	minDeposit, err := keeper.getMinDeposit(ctx)
+	if err != nil {
+		return v1.Proposal{}, err
+	}
+	proposal.MinDepositAtSubmission = minDeposit.Value
 
 	err = keeper.SetProposal(ctx, proposal)
 	if err != nil {
