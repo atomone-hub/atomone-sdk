@@ -1,10 +1,19 @@
+defaults:
+  actions:
+    backport:
+      assignees:
+        - "{{ author }}"
+
 queue_rules:
   - name: default
-    conditions:
-      - "#approved-reviews-by>1"
-
+    merge_conditions:
+      - "#approved-reviews-by>2"
+    merge_method: squash
+    commit_message_format:
+      title: pr-title
+      body: pr-body
 pull_request_rules:
-  - name: automerge to main with label automerge and branch protection passing
+  - name: Automatic merge on approval to the main branch
     conditions:
       - "#approved-reviews-by>1"
       - base=main
@@ -12,39 +21,16 @@ pull_request_rules:
     actions:
       queue:
         name: default
+      merge:
         method: squash
-        commit_message_template: |
-          {{ title }} (#{{ number }})
-          {{ body }}
-  - name: backport patches to v0.50.x branch
+        commit_message_format:
+          title: pr-title
+          body: pr-body
+  - name: backport patches to release/v0.500.x branch
     conditions:
       - base=main
-      - label=backport/v0.50.x
+      - label=backport/v0.500.x
     actions:
       backport:
         branches:
-          - release/v0.50.x
-  - name: backport patches to v0.47.x branch
-    conditions:
-      - base=main
-      - label=backport/v0.47.x
-    actions:
-      backport:
-        branches:
-          - release/v0.47.x
-  - name: backport patches to v0.46.x branch
-    conditions:
-      - base=main
-      - label=backport/0.46.x
-    actions:
-      backport:
-        branches:
-          - release/v0.46.x
-  - name: backport patches to v0.45.x branch
-    conditions:
-      - base=main
-      - label=backport/0.45.x
-    actions:
-      backport:
-        branches:
-          - release/v0.45.x
+          - release/v0.500.x

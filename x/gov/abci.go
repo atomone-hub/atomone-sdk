@@ -63,7 +63,12 @@ func EndBlocker(ctx sdk.Context, keeper *keeper.Keeper) error {
 			return false, err
 		}
 
-		if !params.BurnProposalDepositPrevote {
+		// The minimum deposit can rise while a proposal is in its deposit period.
+		// Deposits that covered the minimum in force at submission are refunded
+		// rather than burned.
+		metMinAtSubmission := len(proposal.MinDepositAtSubmission) > 0 &&
+			sdk.NewCoins(proposal.TotalDeposit...).IsAllGTE(proposal.MinDepositAtSubmission)
+		if !params.BurnProposalDepositPrevote || metMinAtSubmission {
 			err = keeper.RefundAndDeleteDeposits(ctx, proposal.Id) // refund deposit if proposal got removed without getting 100% of the proposal
 		} else {
 			err = keeper.DeleteAndBurnDeposits(ctx, proposal.Id) // burn the deposit if proposal got removed without getting 100% of the proposal

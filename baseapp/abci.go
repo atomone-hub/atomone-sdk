@@ -88,6 +88,7 @@ func (app *BaseApp) InitChain(req *abci.RequestInitChain) (*abci.ResponseInitCha
 		// the height needs to reflect the true block height.
 		initHeader.Height = req.InitialHeight
 		app.checkState.SetContext(app.checkState.Context().WithBlockHeader(initHeader).
+			WithIsInitialBlock(true).
 			WithHeaderInfo(coreheader.Info{
 				ChainID: req.ChainId,
 				Height:  req.InitialHeight,
@@ -798,7 +799,9 @@ func (app *BaseApp) internalFinalizeBlock(ctx context.Context, req *abci.Request
 
 	// Reset the gas meter so that the AnteHandlers aren't required to
 	gasMeter = app.getBlockGasMeter(app.finalizeBlockState.Context())
-	app.finalizeBlockState.SetContext(app.finalizeBlockState.Context().WithBlockGasMeter(gasMeter))
+	app.finalizeBlockState.SetContext(app.finalizeBlockState.Context().
+		WithBlockGasMeter(gasMeter).
+		WithAnteFailedBlockGasMeter(storetypes.NewInfiniteGasMeter()))
 
 	// Iterate over all raw transactions in the proposal and attempt to execute
 	// them, gathering the execution results.

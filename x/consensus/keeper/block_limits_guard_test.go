@@ -5,6 +5,7 @@ import (
 	cmttypes "github.com/cometbft/cometbft/types"
 
 	"github.com/cosmos/cosmos-sdk/x/consensus/types"
+	stakingtypes "github.com/cosmos/cosmos-sdk/x/staking/types"
 )
 
 func (s *MaxGasGuardSuite) blockLimitsMsg(maxBytes, evidenceMaxBytes, maxGas int64) *types.MsgUpdateParams {
@@ -17,10 +18,13 @@ func (s *MaxGasGuardSuite) blockLimitsMsg(maxBytes, evidenceMaxBytes, maxGas int
 	}
 }
 
+// maxValidators is the largest validator set the staking MaxValidators param allows.
+const maxValidators = int(stakingtypes.MaxMaxValidators)
+
 // overheadBytes is the room CometBFT reserves in a block for the header and
-// the last commit of the largest validator set it accepts.
+// the last commit of the largest validator set staking allows.
 func overheadBytes() int64 {
-	return cmttypes.MaxOverheadForBlock + cmttypes.MaxHeaderBytes + cmttypes.MaxCommitBytes(cmttypes.MaxVotesCount)
+	return cmttypes.MaxOverheadForBlock + cmttypes.MaxHeaderBytes + cmttypes.MaxCommitBytes(maxValidators)
 }
 
 func (s *MaxGasGuardSuite) assertBlockUnchanged() {
@@ -51,9 +55,10 @@ func (s *MaxGasGuardSuite) TestUpdateParamsRejectsMaxBytesBelowOverhead() {
 func (s *MaxGasGuardSuite) TestUpdateParamsAllowsMaxBytesAboveOverhead() {
 	for _, tc := range []struct{ maxBytes, evidenceMaxBytes int64 }{
 		{-1, 50000},
+		{cmttypes.DefaultConsensusParams().Block.MaxBytes, cmttypes.DefaultConsensusParams().Evidence.MaxBytes},
 		{overheadBytes(), 0},
 		{overheadBytes() + 50000, 50000},
-		{2000000, 50000},
+		{overheadBytes() + 1000000, 50000},
 	} {
 		_, err := s.keeper.UpdateParams(s.ctx, s.blockLimitsMsg(tc.maxBytes, tc.evidenceMaxBytes, -1))
 		s.Require().NoError(err, "MaxBytes %d, evidence %d", tc.maxBytes, tc.evidenceMaxBytes)
@@ -65,8 +70,8 @@ func (s *MaxGasGuardSuite) TestUpdateParamsAllowsMaxBytesAboveOverhead() {
 		if tc.maxBytes != -1 {
 			// the accepted values never make CometBFT's block size helpers panic
 			s.Require().NotPanics(func() {
-				cmttypes.MaxDataBytesNoEvidence(tc.maxBytes, cmttypes.MaxVotesCount)
-				cmttypes.MaxDataBytes(tc.maxBytes, tc.evidenceMaxBytes, cmttypes.MaxVotesCount)
+				cmttypes.MaxDataBytesNoEvidence(tc.maxBytes, maxValidators)
+				cmttypes.MaxDataBytes(tc.maxBytes, tc.evidenceMaxBytes, maxValidators)
 			})
 		}
 	}

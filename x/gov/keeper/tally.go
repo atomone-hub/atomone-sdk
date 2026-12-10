@@ -116,11 +116,14 @@ func canonicalValAddr(addr string) string {
 	return strings.ToLower(addr)
 }
 
-// getBondedValidatorsByAddress fetches all the bonded validators and returns
-// them in a map keyed by their canonical operator address.
+// getBondedValidatorsByAddress fetches the validator set of the last block and
+// returns it in a map keyed by canonical operator address. It reads the last
+// validator set rather than the power index: a validator jailed in the current
+// block leaves the power index at once but stays bonded, and in
+// TotalBondedTokens, until the staking EndBlocker, which runs after gov's.
 func (keeper Keeper) getBondedValidatorsByAddress(ctx context.Context) (map[string]stakingtypes.ValidatorI, error) {
 	vals := make(map[string]stakingtypes.ValidatorI)
-	err := keeper.sk.IterateBondedValidatorsByPower(ctx, func(_ int64, validator stakingtypes.ValidatorI) (stop bool) {
+	err := keeper.sk.IterateLastValidators(ctx, func(_ int64, validator stakingtypes.ValidatorI) (stop bool) {
 		vals[canonicalValAddr(validator.GetOperator())] = validator
 		return false
 	})

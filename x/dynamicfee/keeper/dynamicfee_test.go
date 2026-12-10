@@ -235,6 +235,57 @@ func TestUpdateDynamicfee(t *testing.T) {
 		require.Equal(state.BaseGasPrice.Mul(factor), fee)
 	})
 
+	t.Run("gas of ante-failed transactions does not raise the base fee", func(t *testing.T) {
+		require := require.New(t)
+		k, ctx := testutil.SetupKeeper(t, 0)
+		state := types.DefaultState()
+		params := types.DefaultParams()
+		k.InitGenesis(ctx, types.GenesisState{Params: params, State: state})
+
+		// A full block whose gas was all charged to transactions that failed in
+		// the ante handler: they paid no fee, so the block counts as empty.
+		maxBlockGas := k.GetMaxBlockGas(ctx, params)
+		blockGasMeter := storetypes.NewGasMeter(maxBlockGas)
+		blockGasMeter.ConsumeGas(maxBlockGas, "ante-failed transactions")
+		anteFailedMeter := storetypes.NewInfiniteGasMeter()
+		anteFailedMeter.ConsumeGas(maxBlockGas, "ante-failed transactions")
+		ctx = ctx.WithBlockGasMeter(blockGasMeter).WithAnteFailedBlockGasMeter(anteFailedMeter)
+
+		require.NoError(k.UpdateDynamicfee(ctx))
+
+		fee, err := k.GetBaseGasPrice(ctx)
+		require.NoError(err)
+		require.Equal(state.BaseGasPrice, fee)
+	})
+
+	t.Run("only the paid part of a block counts", func(t *testing.T) {
+		require := require.New(t)
+
+		baseFeeAfter := func(blockGas, anteFailedGas uint64) math.LegacyDec {
+			k, ctx := testutil.SetupKeeper(t, 0)
+			params := types.DefaultParams()
+			k.InitGenesis(ctx, types.GenesisState{Params: params, State: types.DefaultState()})
+			blockGasMeter := storetypes.NewInfiniteGasMeter()
+			blockGasMeter.ConsumeGas(blockGas, "transactions")
+			anteFailedMeter := storetypes.NewInfiniteGasMeter()
+			anteFailedMeter.ConsumeGas(anteFailedGas, "ante-failed transactions")
+			ctx = ctx.WithBlockGasMeter(blockGasMeter).WithAnteFailedBlockGasMeter(anteFailedMeter)
+			require.NoError(k.UpdateDynamicfee(ctx))
+			fee, err := k.GetBaseGasPrice(ctx)
+			require.NoError(err)
+			return fee
+		}
+
+		k, ctx := testutil.SetupKeeper(t, 0)
+		maxBlockGas := k.GetMaxBlockGas(ctx, types.DefaultParams())
+		paid := maxBlockGas * 3 / 4
+
+		// a full block with a quarter of ante-failed gas prices like a block
+		// holding only the paid three quarters, which is above target
+		require.Equal(baseFeeAfter(paid, 0), baseFeeAfter(maxBlockGas, maxBlockGas-paid))
+		require.True(baseFeeAfter(paid, 0).GT(types.DefaultState().BaseGasPrice))
+	})
+
 	t.Run("in-between min and target block with default eip1559 at min base fee", func(t *testing.T) {
 		require := require.New(t)
 		maxBlockGas := uint64(100)
